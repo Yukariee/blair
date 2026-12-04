@@ -140,6 +140,71 @@ function deleteCategory(id) {
   saveData();
 }
 
+function buildExportPayload() {
+  return {
+    app: "TaskTrack",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tasks: tasks,
+    categories: categories
+  };
+}
+
+function parseBackupJson(jsonText) {
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (err) {
+    throw new Error("File is not valid JSON");
+  }
+
+  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) {
+    throw new Error("Backup file must contain tasks and categories arrays");
+  }
+
+  const seenNames = new Set();
+  const normalizedCategories = [];
+  parsed.categories.forEach(function (cat, idx) {
+    if (!cat || typeof cat !== "object" || typeof cat.name !== "string") return;
+    const cleanName = cat.name.trim();
+    if (cleanName === "") return;
+
+    const lower = cleanName.toLowerCase();
+    if (seenNames.has(lower)) return;
+    seenNames.add(lower);
+
+    const id = typeof cat.id === "number" && Number.isFinite(cat.id) ? cat.id : Date.now() + idx;
+    const color = typeof cat.color === "string" && /^#[0-9a-fA-F]{6}$/.test(cat.color) ? cat.color : "#2563eb";
+    normalizedCategories.push({ id: id, name: cleanName, color: color });
+  });
+
+  const normalizedTasks = [];
+  parsed.tasks.forEach(function (task, idx) {
+    if (!task || typeof task !== "object" || typeof task.title !== "string") return;
+    const cleanTitle = task.title.trim().slice(0, 80);
+    if (cleanTitle === "") return;
+
+    const id = typeof task.id === "number" && Number.isFinite(task.id) ? task.id : Date.now() + idx + 1000;
+    const categoryId = Number.isFinite(Number(task.categoryId)) ? Number(task.categoryId) : 0;
+    const priority = PRIORITY_WEIGHT[task.priority] ? task.priority : "medium";
+    const due = typeof task.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.due) ? task.due : "";
+
+    normalizedTasks.push({
+      id: id,
+      title: cleanTitle,
+      categoryId: categoryId,
+      priority: priority,
+      due: due,
+      done: Boolean(task.done)
+    });
+  });
+
+  return {
+    tasks: normalizedTasks,
+    categories: normalizedCategories
+  };
+}
+
 function sortTaskList(list, sortBy) {
   return list.slice().sort(function (a, b) {
     if (sortBy === "priority") {
@@ -575,31 +640,120 @@ function resetSearchFilters() {
   renderTasks();
 }
 
-function updateThemeButton(isDark) {
-  const btn = document.getElementById("themeBtn");
-  const label = document.getElementById("themeBtnLabel");
-  if (label) {
-    label.textContent = isDark ? "Light mode" : "Dark mode";
-  }
+function setTheme(isDark) {
+  document.body.classList.toggle("dark", isDark);
+  localStorage.setItem("tasktrack_dark", String(isDark));
 
-  const icon = btn ? btn.querySelector("svg") : null;
-  if (icon) {
-    icon.innerHTML = isDark
-      ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>'
-      : '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>';
+  const lightBtn = document.getElementById("lightModeBtn");
+  const darkBtn = document.getElementById("darkModeBtn");
+  if (lightBtn) {
+    lightBtn.classList.toggle("active", !isDark);
+    lightBtn.setAttribute("aria-pressed", !isDark ? "true" : "false");
   }
-}
-
-function toggleTheme() {
-  const isDark = document.body.classList.toggle("dark");
-  localStorage.setItem("tasktrack_dark", isDark);
-  updateThemeButton(isDark);
+  if (darkBtn) {
+    darkBtn.classList.toggle("active", isDark);
+    darkBtn.setAttribute("aria-pressed", isDark ? "true" : "false");
+  }
 }
 
 function loadTheme() {
   const isDark = localStorage.getItem("tasktrack_dark") === "true";
-  document.body.classList.toggle("dark", isDark);
-  updateThemeButton(isDark);
+  setTheme(isDark);
+}
+
+function openSettings() {
+  const modal = document.getElementById("settingsModal");
+  const btn = document.getElementById("settingsBtn");
+  if (!modal) return;
+
+  document.getElementById("settingsError").textContent = "";
+  document.getElementById("settingsStatus").textContent = "";
+  modal.classList.remove("hidden");
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  document.getElementById("closeSettingsBtn").focus();
+}
+
+function closeSettings() {
+  const modal = document.getElementById("settingsModal");
+  const btn = document.getElementById("settingsBtn");
+  if (!modal || modal.classList.contains("hidden")) return;
+
+  modal.classList.add("hidden");
+  if (btn) {
+    btn.setAttribute("aria-expanded", "false");
+    btn.focus();
+  }
+}
+
+function handleExportData() {
+  const payload = buildExportPayload();
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tasktrack-backup-" + getToday() + ".json";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  document.getElementById("settingsError").textContent = "";
+  document.getElementById("settingsStatus").textContent =
+    "Exported " + payload.tasks.length + " task(s) and " + payload.categories.length + " category(ies)";
+}
+
+function applyImportedData(jsonText) {
+  const errorEl = document.getElementById("settingsError");
+  const statusEl = document.getElementById("settingsStatus");
+
+  let imported;
+  try {
+    imported = parseBackupJson(jsonText);
+  } catch (err) {
+    errorEl.textContent = err.message || "Invalid backup file";
+    statusEl.textContent = "";
+    return;
+  }
+
+  const promptMessage =
+    "Import " + imported.tasks.length + " task(s) and " + imported.categories.length +
+    " category(ies)? This will replace your current data.";
+  if (!confirm(promptMessage)) return;
+
+  tasks = imported.tasks;
+  categories = imported.categories;
+  saveData();
+
+  if (editingId !== null) {
+    resetForm();
+  }
+
+  renderCategoryOptions();
+  renderAll();
+
+  errorEl.textContent = "";
+  statusEl.textContent =
+    "Imported " + tasks.length + " task(s) and " + categories.length + " category(ies)";
+}
+
+function handleImportFile(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function () {
+    applyImportedData(String(reader.result || ""));
+    input.value = "";
+  };
+  reader.onerror = function () {
+    document.getElementById("settingsError").textContent = "Could not read selected file";
+    document.getElementById("settingsStatus").textContent = "";
+    input.value = "";
+  };
+  reader.readAsText(file);
 }
 
 // ----- Connect navigation tabs -----
@@ -624,7 +778,25 @@ document.getElementById("deleteCategoryBtn").addEventListener("click", function 
   }
 });
 
-document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+document.getElementById("settingsModal").addEventListener("click", function (event) {
+  if (event.target === document.getElementById("settingsModal")) {
+    closeSettings();
+  }
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeSettings();
+});
+
+document.getElementById("lightModeBtn").addEventListener("click", function () { setTheme(false); });
+document.getElementById("darkModeBtn").addEventListener("click", function () { setTheme(true); });
+document.getElementById("exportDataBtn").addEventListener("click", handleExportData);
+document.getElementById("importDataBtn").addEventListener("click", function () {
+  document.getElementById("importFileInput").click();
+});
+document.getElementById("importFileInput").addEventListener("change", handleImportFile);
+
 document.getElementById("resetFiltersBtn").addEventListener("click", resetSearchFilters);
 
 document.getElementById("clearDoneBtn").addEventListener("click", function () {
