@@ -1,0 +1,224 @@
+/* ===== COLORS (change these to change the whole look) ===== */
+:root {
+  --bg: #f2f4f8;
+  --card: #ffffff;
+  --text: #222;
+  --muted: #777;
+  --border: #d9dde5;
+  --primary: #3b6cf6;
+  --danger: #d9363e;
+  --success: #2e9e5b;
+}
+
+/* Dark mode: JavaScript adds the "dark" class to <body> */
+body.dark {
+  --bg: #161a23;
+  --card: #1f2430;
+  --text: #eceff4;
+  --muted: #9aa3b5;
+  --border: #323a4b;
+}
+
+/* ===== BASIC RESET ===== */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 { margin: 10px 0; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+/* ===== FORM ELEMENTS ===== */
+input, select, button {
+  font-size: 14px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+
+input[type="color"] {
+  padding: 2px;
+  width: 44px;
+  height: 38px;
+}
+
+button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover { opacity: 0.85; }
+
+button.secondary {
+  background: var(--muted);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.form-grid input[type="text"] {
+  grid-column: 1 / -1; /* title takes the full row */
+}
+
+.category-form {
+  display: flex;
+  gap: 10px;
+}
+
+.category-form input[type="text"] { flex: 1; }
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.toolbar input { grid-column: 1 / -1; }
+
+.error {
+  color: var(--danger);
+  min-height: 18px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+
+/* ===== STATS ===== */
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.overdue-text { color: var(--danger); }
+
+.progress-track {
+  height: 12px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--success);
+  transition: width 0.3s;
+}
+
+#progressText {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ===== TASK LIST ===== */
+#taskList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border); /* color is set by JS (category color) */
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.task.done .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task.overdue {
+  background: rgba(217, 54, 62, 0.08);
+}
+
+.task-body { flex: 1; }
+
+.task-title { font-weight: bold; margin-bottom: 6px; }
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+/* small colored labels (category, priority, due date) */
+.badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: white;
+  background: var(--muted);
+}
+
+.badge.high { background: var(--danger); }
+.badge.medium { background: #e69b00; }
+.badge.low { background: var(--success); }
+.badge.late { background: var(--danger); }
+
+.task-actions { display: flex; gap: 6px; }
+
+.task-actions button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.task-actions .delete { background: var(--danger); }
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+.hidden { display: none; }
+
+/* ===== SMALL SCREENS ===== */
+@media (max-width: 520px) {
+  .task { flex-direction: column; align-items: flex-start; }
+  .form-grid, .toolbar { grid-template-columns: 1fr; }
+  .category-form { flex-wrap: wrap; }
+}

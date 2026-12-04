@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskTrack - To-Do List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+
+    <!-- ===== HEADER ===== -->
+    <header>
+      <h1>TaskTrack</h1>
+      <button id="themeBtn" type="button">Dark mode</button>
+    </header>
+
+    <!-- ===== STATS + PROGRESS BAR ===== -->
+    <section class="card" id="stats">
+      <div class="stat-row">
+        <div><strong id="statTotal">0</strong> total</div>
+        <div><strong id="statDone">0</strong> done</div>
+        <div><strong id="statPending">0</strong> pending</div>
+        <div class="overdue-text"><strong id="statOverdue">0</strong> overdue</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <p id="progressText">0% completed</p>
+    </section>
+
+    <!-- ===== ADD / EDIT TASK FORM ===== -->
+    <section class="card">
+      <h2 id="formTitle">Add a task</h2>
+      <div class="form-grid">
+        <input type="text" id="taskTitle" placeholder="What do you need to do?">
+
+        <select id="taskCategory"></select>
+
+        <select id="taskPriority">
+          <option value="low">Low priority</option>
+          <option value="medium" selected>Medium priority</option>
+          <option value="high">High priority</option>
+        </select>
+
+        <input type="date" id="taskDue">
+      </div>
+      <p id="formError" class="error"></p>
+      <button id="saveBtn" type="button">Add task</button>
+      <button id="cancelBtn" type="button" class="secondary hidden">Cancel edit</button>
+    </section>
+
+    <!-- ===== ADD CATEGORY ===== -->
+    <section class="card">
+      <h2>Add a category</h2>
+      <div class="category-form">
+        <input type="text" id="newCategoryName" placeholder="Category name (e.g. Work)">
+        <input type="color" id="newCategoryColor" value="#4f7cff">
+        <button id="addCategoryBtn" type="button">Add category</button>
+      </div>
+    </section>
+
+    <!-- ===== SEARCH, FILTER, SORT ===== -->
+    <section class="card toolbar">
+      <input type="text" id="searchInput" placeholder="Search tasks...">
+
+      <select id="filterCategory"></select>
+
+      <select id="filterStatus">
+        <option value="all">All tasks</option>
+        <option value="pending">Pending</option>
+        <option value="done">Completed</option>
+        <option value="overdue">Overdue</option>
+      </select>
+
+      <select id="sortBy">
+        <option value="newest">Newest first</option>
+        <option value="due">Due date</option>
+        <option value="priority">Priority</option>
+      </select>
+    </section>
+
+    <!-- ===== TASK LIST ===== -->
+    <ul id="taskList"></ul>
+    <p id="emptyMessage" class="empty hidden">No tasks found. Add one above!</p>
+
+    <button id="clearDoneBtn" type="button" class="secondary">Clear completed tasks</button>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
